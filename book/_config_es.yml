@@ -18,7 +18,7 @@ execute:
 # El código en vivo (Thebe) se ejecuta en Binder con el entorno de ppy-analisis-social
 # (ver thebe_config más abajo).
 repository:
-  url: https://github.com/luisaugustos/ppy-libro
+  url: https://github.com/luisaugustos/ppy-analisis-social-book
   path_to_book: book
   branch: main
 launch_buttons:

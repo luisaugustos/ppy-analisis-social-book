@@ -34,7 +34,7 @@ Los capítulos no dependen de ninguna librería propia: leen los ficheros de `da
 
 ## Pendiente antes de publicar
 
-- ~~Botones «Abrir en Colab» y «Live Code»~~ Hecho: el libro vive en `luisaugustos/ppy-libro`; el código en vivo usa Binder sobre `luisaugustos/ppy-analisis-social` (entorno en su `binder/requirements.txt`).
+- ~~Botones «Abrir en Colab» y «Live Code»~~ Hecho: el libro vive en `luisaugustos/ppy-analisis-social-book`; el código en vivo usa Binder sobre `luisaugustos/ppy-analisis-social` (entorno en su `binder/requirements.txt`).
 - Actualizar `CITATION.cff`, `CITATION.bib`, `.zenodo.json` y `README.md`, que todavía describen la plantilla original.
 - Revisar la licencia (ahora CC BY 4.0, heredada de la plantilla).
 - Ejecutar la Parte II con datos reales y comprobar la exportación a PDF.

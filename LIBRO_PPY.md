@@ -30,7 +30,7 @@ Los capítulos no dependen de ninguna librería propia: leen los ficheros de `da
 - **Contenido de ejemplo oculto**: sigue en `book/es/`, pero comentado al final de `book/_toc_es.yml`. `only_build_toc_files: true` evita que se compile.
 - **Slidev desactivado** en `teachbook.json` (`"slides": false`).
 - **Acentos en el código**: `teachbook.json` incluye `"ascii_code_cells": false` y `scripts/check_encoding.py` lo respeta, para que los ejemplos puedan llevar títulos y mensajes en español correcto.
-- Logo web: `book/_static/usal_logo.png`.
+- Logo web: `book/_static/DASOC_logo.jpeg`.
 
 ## Pendiente antes de publicar
 

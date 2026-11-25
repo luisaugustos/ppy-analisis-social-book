@@ -754,3 +754,49 @@ function setupImageViewer() {
     stage.addEventListener("lostpointercapture", () => { drag = null; });
     window.addEventListener("resize", () => { if (dialog.open) fit(); });
 }
+
+
+// --- Botones visibles «Abrir en Colab» y «Ejecutar aquí» al inicio de cada notebook ---
+// Reutiliza los enlaces del menú del cohete, así que solo aparecen en páginas con código.
+document.addEventListener("DOMContentLoaded", function () {
+    const colab = document.querySelector('.dropdown-launch-buttons a[href*="colab.research.google.com"]');
+    const thebe = document.querySelector(".dropdown-launch-buttons .btn-launch-thebe");
+    const title = document.querySelector("article.bd-article h1, main h1");
+    if (!title || (!colab && !thebe)) return;
+
+    const bar = document.createElement("div");
+    bar.className = "notebook-run-bar";
+
+    if (colab) {
+        const link = document.createElement("a");
+        link.className = "notebook-run-btn notebook-run-colab";
+        link.href = colab.href;
+        link.target = "_blank";
+        link.rel = "noopener";
+        const icon = colab.querySelector("img");
+        if (icon) {
+            const img = document.createElement("img");
+            img.src = icon.src;
+            img.alt = "";
+            link.appendChild(img);
+        }
+        link.appendChild(document.createTextNode("Abrir en Colab"));
+        bar.appendChild(link);
+    }
+
+    if (thebe) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "notebook-run-btn notebook-run-thebe";
+        button.textContent = "▶ Ejecutar aquí";
+        button.title = "Convierte las celdas de esta página en ejecutables (la primera vez tarda unos minutos)";
+        button.addEventListener("click", function () {
+            button.disabled = true;
+            button.textContent = "Arrancando… (la primera vez puede tardar unos minutos)";
+            if (typeof initThebeSBT === "function") initThebeSBT();
+        });
+        bar.appendChild(button);
+    }
+
+    title.insertAdjacentElement("afterend", bar);
+});

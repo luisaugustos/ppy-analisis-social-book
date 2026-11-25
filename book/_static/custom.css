@@ -734,3 +734,41 @@ body.teachbook-image-viewer-open {
         justify-content: center;
     }
 }
+
+
+/* Botones «Abrir en Colab» y «Ejecutar aquí» al inicio de los notebooks */
+.notebook-run-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0.4rem 0 1.4rem;
+}
+.notebook-run-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--pst-color-border, #ccc);
+    background: var(--pst-color-surface, #f6f8fa);
+    color: var(--pst-color-text-base, #24292f);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+.notebook-run-btn:hover {
+    border-color: var(--pst-color-primary, #0969da);
+    color: var(--pst-color-primary, #0969da);
+}
+.notebook-run-btn img {
+    height: 1.1rem;
+    width: auto;
+}
+.notebook-run-btn:disabled {
+    cursor: progress;
+    opacity: 0.75;
+}
+@media print {
+    .notebook-run-bar { display: none; }
+}

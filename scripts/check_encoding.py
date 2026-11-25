@@ -208,8 +208,22 @@ def scan_file(path: Path) -> list[EncodingIssue]:
     return issues
 
 
+def ascii_code_cells_required() -> bool:
+    """Read the optional "ascii_code_cells" switch from teachbook.json (default: true).
+
+    Set it to false in books whose code examples carry Spanish text (plot titles,
+    printed messages, comments) and must keep accents and the letter n with tilde.
+    """
+    try:
+        options = json.loads((PROJECT_ROOT / "teachbook.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return not (isinstance(options, dict) and options.get("ascii_code_cells") is False)
+
+
 def scan_notebook_code_cells(relative: Path, text: str) -> list[EncodingIssue]:
     """Notebook Markdown may use accents; code cells must stay ASCII-safe."""
+    require_ascii = ascii_code_cells_required()
     try:
         notebook = json.loads(text)
     except json.JSONDecodeError as exc:
@@ -225,7 +239,7 @@ def scan_notebook_code_cells(relative: Path, text: str) -> list[EncodingIssue]:
         else:
             source_text = str(source)
         bad_chars = sorted({char for char in source_text if ord(char) > 127})
-        if bad_chars:
+        if bad_chars and require_ascii:
             escaped = "".join(bad_chars).encode("ascii", "backslashreplace").decode("ascii")
             issues.append(
                 EncodingIssue(

@@ -1,3 +1,4 @@
 {
-  "slides": true
+  "slides": false,
+  "ascii_code_cells": false
 }

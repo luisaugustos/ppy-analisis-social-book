@@ -14,16 +14,16 @@ only_build_toc_files: true
 # 02_analisis se generan y ejecutan con scripts/construir_libro.py del repositorio de la asignatura.
 execute:
   execute_notebooks: off
-# Repositorio público del libro: lo usan los botones «Abrir en Colab» y «Live Code».
-# El código en vivo (Thebe) se ejecuta en Binder con el entorno de ppy-analisis-social
-# (ver thebe_config más abajo).
+# Repositorio público del libro: lo usa el botón «Abrir en Colab».
+# El código en vivo se ejecuta en el navegador con Thebe Lite + Pyodide
+# (ver book/_static/custom.js y book/_static_extra/).
 repository:
   url: https://github.com/luisaugustos/ppy-analisis-social-book
   path_to_book: book
   branch: main
 launch_buttons:
   colab_url: "https://colab.research.google.com"
-  thebe: true
+  thebe: false
 parse:
   myst_enable_extensions:
     - colon_fence
@@ -38,7 +38,6 @@ html_theme_options:
   icon_links: []
 sphinx:
   extra_extensions:
-    - sphinx_thebe
     - sphinxcontrib.bibtex
     - sphinx_kroki
   config:
@@ -49,13 +48,6 @@ sphinx:
     - custom.js
     bibtex_bibfiles:
     - _static/references.bib
-    thebe_config:
-      always_load: false
-      repository_url: https://github.com/luisaugustos/ppy-analisis-social
-      repository_branch: main
-      selector: ".thebe,.cell"
-      selector_input: "pre"
-      selector_output: ".output, .cell_output"
 html:
   favicon: "_static/favicon.ico"
   extra_footer: |

@@ -4,6 +4,7 @@ parts:
   - caption: Entorno y recursos
     chapters:
     - file: es/00_entorno/entorno
+    - file: es/00_entorno/librerias
     - file: es/00_entorno/fuentes_datos
   - caption: Parte I · Repaso de Python
     chapters:
@@ -31,8 +32,14 @@ parts:
     - file: es/02_analisis/t6_analisis_exploratorio
       sections:
       - file: es/02_analisis/t6_ejercicios
-  - caption: Parte III · Aprendizaje automático y eficiencia
+  - caption: Parte III · Modelos, aplicaciones y eficiencia
     chapters:
+    - file: es/02_analisis/t7_aprendizaje_automatico
+      sections:
+      - file: es/02_analisis/t7_ejercicios
+    - file: es/02_analisis/t8_aplicacion_streamlit
+      sections:
+      - file: es/02_analisis/t8_ejercicios
     - file: es/03_proximamente/intro
   - caption: Evaluación
     chapters:

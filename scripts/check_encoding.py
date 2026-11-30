@@ -72,6 +72,11 @@ SKIPPED_DIRS = {
     "__pycache__",
     "_build",
     "latex_exports",
+    # Librería JS de terceros minificada (book/_static_extra/thebe), no es contenido.
+    "thebe",
+    # Copia literal de los datos de la asignatura (book/_static_extra/asignatura):
+    # algunos CSV del INE están en Latin-1 a propósito, para practicar su lectura.
+    "asignatura",
 }
 
 SUSPICIOUS_SEQUENCES = {
@@ -134,6 +139,8 @@ def project_files() -> list[Path]:
                 continue
             relative = raw_path.decode("utf-8", errors="surrogateescape")
             candidate = PROJECT_ROOT / relative
+            if any(part in SKIPPED_DIRS for part in Path(relative).parts):
+                continue
             if candidate.exists() and candidate.is_file():
                 files.append(candidate)
         return files

@@ -772,3 +772,61 @@ body.teachbook-image-viewer-open {
 @media print {
     .notebook-run-bar { display: none; }
 }
+
+/* Caja «Python interactivo» (Thebe Lite + Pyodide) */
+.python-interactivo .pyi-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.7rem;
+    margin: 0.6rem 0 0.4rem;
+}
+.python-interactivo .pyi-btn {
+    padding: 0.45rem 1rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    color: #fff;
+    cursor: pointer;
+}
+.python-interactivo .pyi-activate { background: #0d6efd; }
+.python-interactivo .pyi-activate.pyi-ready { background: #5c9cf8; cursor: default; }
+.python-interactivo .pyi-activate:disabled:not(.pyi-ready) { cursor: progress; opacity: 0.8; }
+.python-interactivo .pyi-download { background: #5c656d; }
+.python-interactivo .pyi-download:disabled { opacity: 0.45; cursor: not-allowed; }
+.python-interactivo .pyi-status:empty { display: none; }
+.python-interactivo .pyi-status { font-size: 0.9rem; margin: 0.3rem 0 0; }
+
+/* Celdas ejecutables con Thebe */
+.cell .thebe-cell {
+    border-left: 4px solid #198754;
+    border-top: 1px solid var(--pst-color-border, #ddd);
+    border-right: 1px solid var(--pst-color-border, #ddd);
+    border-bottom: 1px solid var(--pst-color-border, #ddd);
+    padding: 0.3rem 0.3rem 0.6rem;
+    margin-bottom: 0.4rem;
+}
+.cell .thebe-cell .CodeMirror {
+    height: auto;
+    background: #f5f5f5;
+    color: #1f2328;
+    border: 1px solid #999;
+    font-size: 0.95em;
+}
+.cell .thebe-cell .CodeMirror-gutters { background: #f0f0f0; border-right: 1px solid #ddd; }
+.cell .thebe-cell .CodeMirror-scroll { max-height: 70vh; }
+.cell .thebe-controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.5rem; }
+.cell .thebe-button {
+    background: var(--pst-color-background, #fff);
+    color: var(--pst-color-text-base, #24292f);
+    border: 1px solid var(--pst-color-border, #ccc);
+    border-radius: 4px;
+    padding: 0.25rem 0.8rem;
+    cursor: pointer;
+}
+.cell .thebe-button:hover { border-color: #198754; }
+.cell .thebe-new-output:empty { display: none; }
+@media print {
+    .python-interactivo { display: none; }
+}
+.python-interactivo .pyi-note { font-size: 0.9rem; color: var(--pst-color-warning, #8a6d00); }

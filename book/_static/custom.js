@@ -756,47 +756,283 @@ function setupImageViewer() {
 }
 
 
-// --- Botones visibles «Abrir en Colab» y «Ejecutar aquí» al inicio de cada notebook ---
-// Reutiliza los enlaces del menú del cohete, así que solo aparecen en páginas con código.
-document.addEventListener("DOMContentLoaded", function () {
-    const colab = document.querySelector('.dropdown-launch-buttons a[href*="colab.research.google.com"]');
-    const thebe = document.querySelector(".dropdown-launch-buttons .btn-launch-thebe");
-    const title = document.querySelector("article.bd-article h1, main h1");
-    if (!title || (!colab && !thebe)) return;
+// --- Botón «Abrir en Colab» y caja «Python interactivo» al inicio de cada notebook ---
+// El código se ejecuta en el navegador con Thebe Lite + Pyodide (sin servidor).
+// Thebe y Thebe Lite se sirven desde _static/thebe/ (el worker de Pyodide debe
+// estar en el mismo dominio que el libro).
+(function () {
+    // Paquetes que se instalan al activar si el código de la página los necesita.
+    const PACKAGE_RULES = [
+        [/^\s*(import|from)\s+seaborn\b/m, "seaborn"],
+        [/^\s*(import|from)\s+plotly\b/m, "plotly"],
+        [/^\s*(import|from)\s+plotly\b/m, "nbformat"], // fig.show() en el notebook
+        [/^\s*(import|from)\s+requests\b/m, "requests"],
+        [/^\s*(import|from)\s+joblib\b/m, "joblib"],
+        [/parquet/, "fastparquet"],
+        [/\.plot\b|matplotlib/, "matplotlib"],
+    ];
+    // Librerías que no existen para Pyodide: sus celdas solo funcionan en Colab o en local.
+    const UNSUPPORTED = ["pyreadstat", "streamlit"];
+    const HIDDEN_DIRS = [".ipython", ".matplotlib", ".cache", ".local", ".config"];
 
-    const bar = document.createElement("div");
-    bar.className = "notebook-run-bar";
+    const customScript = document.querySelector('script[src*="custom.js"]');
+    const STATIC_URL = customScript ? customScript.src.replace(/custom\.js.*$/, "") : "_static/";
+    const THEBE_URL = STATIC_URL + "thebe/thebe/";
+    const THEBE_LITE_URL = STATIC_URL + "thebe/thebe-lite/";
+    // Copia de los ficheros de ppy-analisis-social que usan los notebooks
+    // (book/_static_extra/asignatura/). Al activar se copian al navegador los
+    // ficheros datos/... y sesiones/... que cite la página, más datos/ORIGEN.md,
+    // que la celda de preparación usa para reconocer la carpeta de la asignatura.
+    const DATA_BASE_URL = STATIC_URL + "asignatura/";
 
-    if (colab) {
-        const link = document.createElement("a");
-        link.className = "notebook-run-btn notebook-run-colab";
-        link.href = colab.href;
-        link.target = "_blank";
-        link.rel = "noopener";
-        const icon = colab.querySelector("img");
-        if (icon) {
-            const img = document.createElement("img");
-            img.src = icon.src;
-            img.alt = "";
-            link.appendChild(img);
-        }
-        link.appendChild(document.createTextNode("Abrir en Colab"));
-        bar.appendChild(link);
-    }
+    let state = "idle"; // idle | loading | ready | error
+    let preloaded = new Set();
+    let pageCode = "";
 
-    if (thebe) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "notebook-run-btn notebook-run-thebe";
-        button.textContent = "▶ Ejecutar aquí";
-        button.title = "Convierte las celdas de esta página en ejecutables (la primera vez tarda unos minutos)";
-        button.addEventListener("click", function () {
-            button.disabled = true;
-            button.textContent = "Arrancando… (la primera vez puede tardar unos minutos)";
-            if (typeof initThebeSBT === "function") initThebeSBT();
+    function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+            const el = document.createElement("script");
+            el.src = src;
+            el.onload = resolve;
+            el.onerror = function () { reject(new Error("No se pudo cargar " + src)); };
+            document.head.appendChild(el);
         });
-        bar.appendChild(button);
     }
 
-    title.insertAdjacentElement("afterend", bar);
-});
+    function loadCss(href) {
+        const el = document.createElement("link");
+        el.rel = "stylesheet";
+        el.href = href;
+        document.head.appendChild(el);
+    }
+
+    function codeCells() {
+        return Array.from(document.querySelectorAll("div.cell"))
+            .filter(function (cell) { return cell.querySelector(":scope > .cell_input pre"); });
+    }
+
+    // Marca cada celda y le da exactamente una salida (Thebe empareja entrada/salida por orden).
+    function markCells() {
+        codeCells().forEach(function (cell) {
+            const pre = cell.querySelector(":scope > .cell_input pre");
+            pre.setAttribute("data-executable", "true");
+            let out = cell.querySelector(":scope > .cell_output");
+            if (!out) {
+                out = document.createElement("div");
+                out.className = "cell_output thebe-new-output";
+                cell.querySelector(":scope > .cell_input").insertAdjacentElement("afterend", out);
+            }
+            out.setAttribute("data-output", "true");
+        });
+    }
+
+    function pageSource() {
+        return codeCells().map(function (cell) {
+            return cell.querySelector(":scope > .cell_input pre").textContent;
+        }).join("\n");
+    }
+
+    // Ejecuta código Python oculto en el kernel y devuelve stdout (lanza error si falla).
+    async function runHidden(code) {
+        const kernel = window.thebe.session.kernel;
+        let stdout = "";
+        let error = null;
+        const future = kernel.requestExecute({ code: code, silent: false, store_history: false });
+        future.onIOPub = function (msg) {
+            const c = msg.content;
+            if (msg.header.msg_type === "stream" && c.name === "stdout") stdout += c.text;
+            if (msg.header.msg_type === "error") error = c.ename + ": " + c.evalue;
+        };
+        await future.done;
+        if (error) throw new Error(error);
+        return stdout;
+    }
+
+    // Instala paquetes, activa las peticiones HTTP y copia los datos que usa la página.
+    async function preparePython() {
+        const source = pageCode;
+        const pkgs = PACKAGE_RULES
+            .filter(function (rule) { return rule[0].test(source); })
+            .map(function (rule) { return rule[1]; });
+        const dataFiles = Array.from(new Set(
+            ["datos/ORIGEN.md"].concat(source.match(/(?:datos|sesiones)\/[\w\-./]+\.\w+/g) || [])
+        ));
+
+        const py = [
+            "import os, json, piplite",
+            "for _p in " + JSON.stringify(["pyodide-http"].concat(pkgs)) + ":",
+            "    try:",
+            "        await piplite.install(_p)",
+            "    except Exception as _e:",
+            "        print('AVISO: no se pudo instalar', _p)",
+            "try:",
+            "    import pyodide_http; pyodide_http.patch_all()",
+            "except Exception:",
+            "    pass",
+            "import re",
+            "from pyodide.http import pyfetch",
+            "_ok = []",
+            "_cola = " + JSON.stringify(dataFiles),
+            "while _cola:",
+            "    _f = _cola.pop(0)",
+            "    if _f in _ok:",
+            "        continue",
+            "    try:",
+            "        _r = await pyfetch(" + JSON.stringify(DATA_BASE_URL) + " + _f)",
+            "        if not _r.ok:",
+            "            continue",
+            "        _b = await _r.bytes()",
+            "        os.makedirs(os.path.dirname(_f), exist_ok=True)",
+            "        with open(_f, 'wb') as _h:",
+            "            _h.write(_b)",
+            "        _ok.append(_f)",
+            "        if _f.endswith('.py'):",  // un módulo puede leer otros datos
+            "            _cola += re.findall(r'datos/[\\w\\-.]+\\.\\w+', _b.decode('utf-8', 'ignore'))",
+            "    except Exception:",
+            "        pass",
+            "print('__TB__' + json.dumps(_ok))",
+        ].join("\n");
+        const out = await runHidden(py);
+        const m = out.match(/__TB__(.*)/);
+        preloaded = new Set(m ? JSON.parse(m[1]) : []);
+    }
+
+    async function activate(box) {
+        if (state !== "idle") return;
+        state = "loading";
+        const btn = box.querySelector(".pyi-activate");
+        const status = box.querySelector(".pyi-status");
+        btn.disabled = true;
+        btn.textContent = "Cargando Python en el navegador…";
+        try {
+            loadCss(THEBE_URL + "thebe.css");
+            await loadScript(THEBE_LITE_URL + "thebe-lite.min.js");
+            await loadScript(THEBE_URL + "index.js");
+            pageCode = pageSource(); // antes de que Thebe sustituya las celdas por editores
+            markCells();
+            status.textContent = "Descargando Python y los paquetes (solo la primera vez tarda más)…";
+            await window.thebe.bootstrap({
+                useBinder: false,
+                useJupyterLite: true,
+                requestKernel: true,
+                mountActivateWidget: false,
+                mountStatusWidget: false,
+                codeMirrorConfig: { theme: "default", lineNumbers: true },
+            });
+            status.textContent = "Preparando datos y paquetes de esta página…";
+            await preparePython();
+            state = "ready";
+            btn.textContent = "▶ Código activo: usa los botones de cada celda";
+            btn.classList.add("pyi-ready");
+            box.querySelector(".pyi-download").disabled = false;
+            status.textContent = "";
+        } catch (err) {
+            state = "error";
+            console.error(err);
+            btn.textContent = "No se pudo activar Python";
+            status.textContent = "Recarga la página e inténtalo de nuevo. Detalle: " + err.message;
+        }
+    }
+
+    async function downloadFiles(box) {
+        const status = box.querySelector(".pyi-status");
+        status.textContent = "Preparando ficheros…";
+        const py = [
+            "import os, io, json, zipfile, base64",
+            "_skip = set(" + JSON.stringify(HIDDEN_DIRS) + ")",
+            "_pre = set(" + JSON.stringify(Array.from(preloaded)) + ")",
+            "_buf = io.BytesIO(); _n = 0",
+            "with zipfile.ZipFile(_buf, 'w', zipfile.ZIP_DEFLATED) as _z:",
+            "    for _root, _dirs, _files in os.walk('.'):",
+            "        _dirs[:] = [d for d in _dirs if d not in _skip]",
+            "        for _f in _files:",
+            "            _path = os.path.normpath(os.path.join(_root, _f))",
+            "            if _path in _pre:",
+            "                continue",
+            "            _z.write(_path); _n += 1",
+            "print('__TB__' + json.dumps([_n, base64.b64encode(_buf.getvalue()).decode()]))",
+        ].join("\n");
+        try {
+            const out = await runHidden(py);
+            const data = JSON.parse(out.match(/__TB__(.*)/)[1]);
+            if (data[0] === 0) {
+                status.textContent = "Todavía no se ha generado ningún fichero en esta página.";
+                return;
+            }
+            const bytes = Uint8Array.from(atob(data[1]), function (ch) { return ch.charCodeAt(0); });
+            const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "ficheros_generados.zip";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+            status.textContent = data[0] + " fichero(s) descargado(s) en ficheros_generados.zip.";
+        } catch (err) {
+            console.error(err);
+            status.textContent = "No se pudieron descargar los ficheros: " + err.message;
+        }
+    }
+
+    function buildBox() {
+        const box = document.createElement("div");
+        box.className = "admonition note python-interactivo";
+        box.innerHTML =
+            '<p class="admonition-title">Python interactivo</p>' +
+            "<p>Se ejecuta localmente en el navegador con Thebe Lite y Pyodide; la primera " +
+            "activación descarga el entorno Python y los paquetes auxiliares.</p>" +
+            '<div class="pyi-buttons">' +
+            '<button type="button" class="pyi-btn pyi-activate">▶ Activar Python interactivo</button>' +
+            '<button type="button" class="pyi-btn pyi-download" disabled>Descargar ficheros generados</button>' +
+            "</div>" +
+            '<p class="pyi-status" aria-live="polite"></p>';
+        const missing = UNSUPPORTED.filter(function (lib) {
+            return new RegExp("^\\s*(import|from)\\s+" + lib + "\\b", "m").test(pageSource());
+        });
+        if (missing.length) {
+            const note = document.createElement("p");
+            note.className = "pyi-note";
+            note.textContent = "Las celdas que usan " + missing.join(" y ") +
+                " no funcionan en el navegador: para ellas usa «Abrir en Colab».";
+            box.insertBefore(note, box.querySelector(".pyi-buttons"));
+        }
+        box.querySelector(".pyi-activate").addEventListener("click", function () { activate(box); });
+        box.querySelector(".pyi-download").addEventListener("click", function () { downloadFiles(box); });
+        return box;
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        // Primer h1 visible (la cabecera .onlyprint solo se muestra al imprimir).
+        const title = Array.from(document.querySelectorAll("article.bd-article h1, main h1"))
+            .find(function (h) { return !h.closest(".onlyprint"); });
+        if (!title) return;
+        let anchor = title;
+
+        const colab = document.querySelector('.dropdown-launch-buttons a[href*="colab.research.google.com"]');
+        if (colab) {
+            const bar = document.createElement("div");
+            bar.className = "notebook-run-bar";
+            const link = document.createElement("a");
+            link.className = "notebook-run-btn notebook-run-colab";
+            link.href = colab.href;
+            link.target = "_blank";
+            link.rel = "noopener";
+            const icon = colab.querySelector("img");
+            if (icon) {
+                const img = document.createElement("img");
+                img.src = icon.src;
+                img.alt = "";
+                link.appendChild(img);
+            }
+            link.appendChild(document.createTextNode("Abrir en Colab"));
+            bar.appendChild(link);
+            anchor.insertAdjacentElement("afterend", bar);
+            anchor = bar;
+        }
+
+        if (codeCells().length > 0) {
+            anchor.insertAdjacentElement("afterend", buildBox());
+        }
+    });
+})();

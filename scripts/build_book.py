@@ -638,6 +638,11 @@ def build_site(site_dir, *, clean, with_slides, with_epub, environment_key):
     final_static = site_dir / "_static"
     if custom_static.is_dir():
         shutil.copytree(custom_static, final_static, dirs_exist_ok=True)
+    # Assets cargados bajo demanda (p. ej. Thebe Lite): se publican en _static/
+    # sin pasar por Jupyter Book, que inyectaría cada .js en todas las páginas.
+    extra_static = BOOK_DIR / "_static_extra"
+    if extra_static.is_dir():
+        shutil.copytree(extra_static, final_static, dirs_exist_ok=True)
     if with_epub:
         from export_epub import export_books
 

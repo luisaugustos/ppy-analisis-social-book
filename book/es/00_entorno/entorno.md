@@ -85,3 +85,32 @@ El fichero `datos/ORIGEN.md` indica de dónde sale cada fichero de la carpeta `d
 ## Recursos para aprender más
 
 Como complemento del libro son útiles el manual de pandas de su autor {cite:p}`mckinney2022python` y el de ciencia de datos con Python de VanderPlas {cite:p}`vanderplas2023handbook`, ambos con versión en línea de acceso abierto. La documentación oficial de [Python](https://docs.python.org/es/3/tutorial/), [pandas](https://pandas.pydata.org/docs/) y [seaborn](https://seaborn.pydata.org/) incluye tutoriales y ejemplos.
+
+### Libros y tutoriales de Python
+
+Si necesitas reforzar las bases de Python, estos recursos son gratuitos y están en línea.
+
+**Documentación oficial y tutoriales**
+
+- [El tutorial oficial de Python 3](https://docs.python.org/es/3/tutorial/), en español.
+- [El libro de Python](https://ellibrodepython.com/), en español.
+- [Las lecciones de Python de Software Carpentry](https://swcarpentry.github.io/python-novice-inflammation/), en inglés.
+
+**Libros en línea**
+
+- [*Automate the Boring Stuff with Python*](https://automatetheboringstuff.com/), de Al Sweigart, en inglés. Enseña a automatizar tareas cotidianas (ficheros, hojas de cálculo, PDF, descargas de páginas web) sin experiencia previa. Se puede leer gratis bajo licencia CC BY-NC-SA 3.0.
+- [*Think Python*](https://greenteapress.com/wp/think-python-3rd-edition/), en inglés.
+- [*Dive into Python 3*](https://diveintopython3.net/), en inglés.
+- [*Scientific Python Lecture Notes*](https://lectures.scientific-python.org/), en inglés.
+- [Google's Python Class](https://developers.google.com/edu/python/), en inglés.
+
+**Para seguir explorando**
+
+- [Awesome Python](https://github.com/vinta/awesome-python): una colección extensa de librerías, *frameworks*, tutoriales y herramientas de Python.
+- [Roadmap de Python](https://roadmap.sh/python): una guía visual de lo que conviene aprender, desde los fundamentos hasta la ciencia de datos y la automatización.
+
+```{admonition} Créditos
+:class: seealso
+
+Esta selección reutiliza y adapta la página [«Recursos bibliográficos de Python»](https://tif.usal.es/es/tema_0/resources.html) del libro *Introducción a Python — Técnicas Informáticas en Física*, de María Navarro Cáceres y Álvaro Lozano Murciego (Universidad de Salamanca). Ese contenido se publica bajo licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es), que se mantiene para esta adaptación. Se ha añadido *Automate the Boring Stuff with Python*.
+```

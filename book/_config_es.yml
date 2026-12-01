@@ -4,7 +4,7 @@ title: |
   al análisis social
 author: Luís Augusto Silva
 copyright: "2026"
-logo: "_static/DASOC_logo.jpeg"
+logo: "_static/logo_asignatura.png"
 language: es
 exclude_patterns: ["_build", "Thumbs.db", ".DS_Store", "**.ipynb_checkpoints", "_build_*", "en/", "temp_build_*", "latex_templates*", "_TRASH*"]
 # Solo se compilan las páginas incluidas en _toc_es.yml. El contenido de ejemplo de la
@@ -63,7 +63,7 @@ latex:
     aplicada al análisis social
   institution: "Universidad de Salamanca"
   edition: "Curso 2026-27"
-  cover_logo: "_static/DASOC_logo.jpeg"  # Logo de la portada PDF; el logo web se configura arriba en `logo`
+  cover_logo: "_static/logo_asignatura.png"  # Logo de la portada PDF; el logo web se configura arriba en `logo`
   preamble: |
     \usepackage[spanish]{babel}
     \selectlanguage{spanish}
